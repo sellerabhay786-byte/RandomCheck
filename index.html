@@ -1,0 +1,246 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Excel Image Editor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px 'Segoe UI',system-ui,sans-serif;background:#070b1a;color:#e6e9f5}
+header{position:sticky;top:0;z-index:5;background:#0b1022ee;backdrop-filter:blur(6px);border-bottom:1px solid #1c2545;padding:10px 18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,.btn{background:#3b5bdb;color:#fff;border:0;border-radius:8px;padding:8px 13px;cursor:pointer;font:inherit}
+button:hover,.btn:hover{filter:brightness(1.15)}
+button.sec{background:#1a2242;color:#cbd5f5;border:1px solid #26305a}button.red{background:#e11d48}button.grn{background:#16a34a}
+input[type=text],input[type=password]{padding:8px;border:1px solid #26305a;border-radius:8px;width:190px;background:#0d1328;color:#e6e9f5}
+label{color:#9aa4c7}
+#stats{color:#7c86a8;margin-left:auto}#msg{color:#fbbf24}
+#prog{padding:8px 18px;background:#0b1022;border-bottom:1px solid #1c2545;color:#9aa4c7}
+#barw{height:6px;background:#1a2242;border-radius:4px;overflow:hidden;margin-bottom:4px}#bar{height:100%;width:0;background:#22d3ee;transition:width .3s}
+#rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding:18px}
+.empty-state{grid-column:1/-1;text-align:center;color:#7c86a8;padding:80px 0}
+.card{background:#0e1530;border:1px solid #1c2545;border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color .15s}
+.card:hover{border-color:#2d3a6e}
+.card.sel{border-color:#d4a72c;box-shadow:0 0 0 1px #d4a72c66}
+.pic{position:relative;aspect-ratio:1;background:#fff}
+.pic>img{width:100%;height:100%;object-fit:contain;display:block}
+.pic .none{height:100%;display:grid;place-items:center;color:#999}
+.card.busy .pic::after{content:'Working…';position:absolute;inset:0;background:#000a;color:#fff;display:grid;place-items:center;font-weight:600}
+.acts{position:absolute;top:8px;right:8px;display:flex;gap:6px}
+.a{width:30px;height:30px;padding:0;display:grid;place-items:center;background:#0d1328;border:1px solid #26305a;border-radius:8px;color:#cbd5f5}
+.a.g{color:#34d399}.a.y{color:#fbbf24}.a.r{color:#fb7185}.a:hover{background:#1a2242}
+.bd{position:absolute;bottom:8px;display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px}
+.bd.ed{left:8px;background:#22d3ee;color:#06222a}.bd.up{left:8px;background:#22c55e;color:#052e12}.bd.rm{left:8px;background:#fb7185;color:#2a0610}
+.bd.cnt{right:8px;background:#0d1328;color:#e6e9f5;border:1px solid #26305a}
+.tag{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:6px;background:#0d1328;border:1px solid #26305a;border-radius:6px;padding:3px 8px;font-size:11px;color:#e6e9f5}
+.tag svg{color:#d4a72c}.tag b{cursor:pointer;color:#9aa4c7;font-size:14px;line-height:1}
+.foot{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;gap:8px}
+.foot span{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.foot i{font-style:normal;font-size:11px;background:#1a2242;color:#7c86a8;border-radius:5px;padding:2px 7px}
+#modal{display:none;position:fixed;inset:0;background:#000c;z-index:10;align-items:center;justify-content:center}
+#modal.open{display:flex}
+.box{background:#0e1530;border:1px solid #1c2545;border-radius:14px;width:min(920px,95vw);padding:14px}
+.vh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.stage{display:flex;align-items:center;gap:8px;position:relative}
+#big{flex:1;min-width:0;height:58vh;object-fit:contain;border-radius:8px;background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/14px 14px}
+.nv{font-size:24px;padding:4px 12px}
+#spin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000b;color:#fff;padding:8px 14px;border-radius:8px}
+#strip{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 2px}
+#strip img{width:56px;height:56px;flex:none;object-fit:contain;background:#fff;border:2px solid transparent;border-radius:6px;cursor:pointer}
+#strip img.on{border-color:#d4a72c}#strip img.del{opacity:.25}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#vlink{font-size:12px;color:#34d399;margin-top:6px;word-break:break-all}
+
+.muted{color:#7c86a8;font-size:12px}
+select{padding:8px;border:1px solid #26305a;border-radius:8px;background:#0d1328;color:#e6e9f5;font:inherit}
+#prog{display:flex;align-items:center;gap:12px}#prog>div:first-child{flex:1}#prog button{padding:5px 12px}
+</style></head><body>
+<header>
+ <label class="btn">Open Excel / CSV<input id="file" type="file" accept=".xlsx,.xls,.csv" hidden></label>
+ <input id="q" type="text" placeholder="Filter by SKU / title…" oninput="filt()">
+ <button class="sec" onclick="selAll()" title="Select all visible cards">Select all</button>
+ <button class="sec" onclick="selClear()">Clear</button>
+ <select id="scope" title="Which images to process"><option value="main">Main image only</option><option value="all">All images in row</option></select>
+ <label title="Skip images whose background was already removed"><input id="skip" type="checkbox" checked> skip done</label>
+ <label><input id="white" type="checkbox"> + white bg</label>
+ <button id="bulk" onclick="bulk()">Remove BG: all rows</button>
+ <input id="key" type="password" placeholder="ImgBB API key">
+ <button class="grn" onclick="upload()">Upload edited → ImgBB</button>
+ <button onclick="dl()">Download Excel</button>
+ <span id="msg"></span><span id="eng" class="muted"></span><span id="stats"></span>
+</header>
+<div id="prog" hidden><div><div id="barw"><div id="bar"></div></div><small id="ptxt"></small></div><button id="stop" class="red" onclick="stopJob()" hidden>Stop</button></div>
+<div id="rows"><div class="empty-state">Open an Excel / CSV file that contains image links to begin.</div></div>
+<input id="addfile" type="file" accept="image/*" hidden>
+<div id="modal" onclick="if(event.target===this)closeV()"><div class="box">
+ <div class="vh"><b id="vt"></b><button class="sec" onclick="closeV()">✕ Close</button></div>
+ <div class="stage"><button class="sec nv" onclick="nav(-1)">‹</button><img id="big" referrerpolicy="no-referrer"><button class="sec nv" onclick="nav(1)">›</button><div id="spin" hidden>Working…</div></div>
+ <div id="vlink"></div><div id="strip"></div>
+ <div class="tools">
+  <button onclick="op('rembg')">Remove background</button>
+  <button onclick="op('white')">White background</button>
+  <button class="sec" onclick="op('rot_l')">⟲ Rotate</button>
+  <button class="sec" onclick="op('rot_r')">⟳ Rotate</button>
+  <button class="sec" onclick="op('flip')">Flip</button>
+  <button class="sec" onclick="op('reset')">Reset</button>
+  <button class="sec" onclick="setMain()">★ Set as main</button>
+  <button class="red" id="bdel" onclick="op(curImg().deleted?'restore':'delete')">Remove image</button>
+  <button class="grn" onclick="addImg(cur.i)">+ Add image</button>
+ </div></div></div>
+<script src="xlsx.full.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+let ROWS=[],HEAD=[],AOA=[],NC=0,FILE='file',cur=null,busy=false,SELS=new Set(),LASTSEL=-1,UID=0,JOB=null,LAST=null,imgly=null;
+let CFG={rembgServer:false,password:false},PW=sessionStorage.pw||'';
+const IMGBB=()=>window.IMGBB_URL||'https://api.imgbb.com/1/upload';
+const IMGLY='https://esm.sh/@imgly/background-removal@1.7.0';   // in-browser model (used when no rembg server is set)
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ic=(p,f)=>`<svg width="15" height="15" viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const STAR='<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>';
+const I={magic:ic('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/>'),
+ pen:ic('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/>'),star:ic(STAR),starF:ic(STAR,1),
+ trash:ic('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'),layers:ic('<path d="M12 2l10 5-10 5L2 7l10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/>'),
+ target:ic('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>'),up:ic('<path d="M16 16l-4-4-4 4M12 12v9M20 16.5A4.5 4.5 0 0018 8h-1.3A7 7 0 104 14.9"/>')};
+$('#key').value=localStorage.imgbbKey||'';
+
+// ---------- server helpers
+async function apiFetch(url,opt={}){
+ for(let t=0;t<2;t++){
+  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),...(PW?{'x-app-password':PW}:{})}});
+  if(r.status===401){PW=prompt('This app is password protected. Enter the password:')||'';sessionStorage.pw=PW;continue}
+  return r}
+ throw new Error('Wrong password')}
+fetch('/api/config').then(r=>r.json()).then(j=>{CFG=j;$('#eng').textContent=j.rembgServer?'· engine: your rembg server':'· engine: in-browser model'}).catch(()=>{$('#eng').textContent='· engine: in-browser model'});
+
+// ---------- images
+function newImg(url,blob){return{id:++UID,url:url||'',blob:blob||null,objUrl:blob?URL.createObjectURL(blob):'',edited:!!blob,deleted:false,newUrl:'',v:0}}
+const imgSrc=im=>im.objUrl||im.url;
+async function getBlob(im){
+ if(im.blob)return im.blob;
+ try{const r=await fetch(im.url,{referrerPolicy:'no-referrer'});if(r.ok){const b=await r.blob();if(b.size)return b}}catch(e){}
+ const r=await apiFetch('/api/proxy?url='+encodeURIComponent(im.url));   // host blocks CORS -> go through our server
+ if(!r.ok)throw new Error('Could not download image: '+(await r.text()).slice(0,120));
+ return await r.blob()}
+async function toCanvas(blob){const bmp=await createImageBitmap(blob);const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);bmp.close&&bmp.close();return c}
+const canvasBlob=(c,t,q)=>new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('Export failed')),t,q));
+async function downscale(blob,max=1600){const bmp=await createImageBitmap(blob);const s=Math.min(1,max/Math.max(bmp.width,bmp.height));
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);const x=c.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);return canvasBlob(c,'image/jpeg',.92)}
+async function removeBg(blob){
+ try{
+  if(CFG.rembgServer){
+   const r=await apiFetch('/api/rembg',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:await downscale(blob)});
+   if(!r.ok)throw new Error(await r.text());return await r.blob()}
+  imgly=imgly||(await import(IMGLY)).default;
+  return await imgly(blob,{model:'isnet_fp16',output:{format:'image/png'},progress:(k,c,t)=>{if(t&&c<t)$('#msg').textContent=`Loading model… ${Math.round(100*c/t)}%`}})
+ }finally{$('#msg').textContent=''}}
+async function transform(op,blob){
+ if(op==='rembg')return await removeBg(blob);
+ const src=await toCanvas(blob),c=document.createElement('canvas');let x,jpeg=blob.type==='image/jpeg';
+ if(op==='rot_l'||op==='rot_r'){c.width=src.height;c.height=src.width;x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(op==='rot_l'?-Math.PI/2:Math.PI/2);x.drawImage(src,-src.width/2,-src.height/2)}
+ else if(op==='flip'){c.width=src.width;c.height=src.height;x=c.getContext('2d');x.translate(c.width,0);x.scale(-1,1);x.drawImage(src,0,0)}
+ else if(op==='white'){c.width=src.width;c.height=src.height;x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0);jpeg=true}
+ else throw new Error('Unknown operation');
+ return await canvasBlob(c,jpeg?'image/jpeg':'image/png',.95)}
+function setBlob(im,b){if(im.objUrl)URL.revokeObjectURL(im.objUrl);im.blob=b;im.objUrl=URL.createObjectURL(b);im.edited=true;im.newUrl='';im.v++}
+async function applyOp(im,op){
+ if(op==='delete'){im.deleted=true;return}
+ if(op==='restore'){im.deleted=false;return}
+ if(op==='reset'){if(!im.url)throw new Error('This image was added from a file; it has no original to reset to.');
+  if(im.objUrl)URL.revokeObjectURL(im.objUrl);Object.assign(im,{blob:null,objUrl:'',edited:false,newUrl:'',bgDone:false,v:im.v+1});return}
+ setBlob(im,await transform(op,await getBlob(im)));if(op==='rembg')im.bgDone=true}
+
+// ---------- cards
+const cover=r=>{const k=r.images.findIndex(i=>!i.deleted);return k<0?0:k};
+function cardHTML(r){
+ const k=cover(r),im=r.images[k],alive=r.images.filter(i=>!i.deleted).length,sel=SELS.has(r.i);
+ const vals=Object.values(r.info),title=Object.entries(r.info).map(([a,b])=>a+': '+b).join('\n');
+ const pic=im?`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(imgSrc(im))}" style="${im.deleted?'opacity:.25':''}">`:'<div class="none">No images</div>';
+ const st=!im?'':im.deleted?'<span class="bd rm">Removed</span>':im.newUrl?`<span class="bd up">${I.up}Uploaded</span>`:im.edited?`<span class="bd ed">${I.pen}Edited</span>`:'';
+ const more=alive>1?`<span class="bd cnt">${I.layers}+${alive-1}</span>`:'';const stop='event.stopPropagation();';
+ return `<div class="card${sel?' sel':''}" id="row-${r.i}" data-q="${esc(title.toLowerCase())}" onclick="selectRow(event,${r.i})"><div class="pic">${pic}
+  ${sel?`<span class="tag">${I.target}#${r.i+1}<b onclick="${stop}selectRow(event,${r.i})">×</b></span>`:''}
+  <div class="acts">
+   <button class="a g" title="Remove background" onclick="${stop}cardOp(${r.i},'rembg')">${I.magic}</button>
+   <button class="a" title="Open editor" onclick="${stop}openV(${r.i},${k})">${I.pen}</button>
+   <button class="a y" title="Set as main image" onclick="${stop}cardMain(${r.i})">${k===0?I.starF:I.star}</button>
+   <button class="a r" title="Remove image" onclick="${stop}cardDel(${r.i})">${I.trash}</button>
+  </div>${st}${more}</div>
+  <div class="foot"><span>${esc(vals[0]??'')}</span><i>#${r.i+1}</i></div></div>`}
+function renderRow(r){const t=document.createElement('div');t.innerHTML=cardHTML(r);const el=$('#row-'+r.i);if(el)el.replaceWith(t.firstChild)}
+function stats(){let a=0,e=0,u=0,d=0;ROWS.forEach(r=>r.images.forEach(i=>{a++;if(i.deleted)d++;else{if(i.edited)e++;if(i.newUrl)u++}}));$('#stats').textContent=`${ROWS.length} rows · ${a} images · ${e} edited · ${u} uploaded · ${d} removed`}
+function bulkLabel(){$('#bulk').textContent=SELS.size?`Remove BG: ${SELS.size} selected`:'Remove BG: all rows'}
+function renderAll(){$('#rows').innerHTML=ROWS.map(cardHTML).join('');stats();bulkLabel();filt()}
+function filt(){const q=$('#q').value.trim().toLowerCase();document.querySelectorAll('.card').forEach(c=>c.style.display=!q||c.dataset.q.includes(q)?'':'none')}
+function selectRow(ev,i){const ch=[];
+ if(ev&&ev.shiftKey&&LASTSEL>=0){for(let x=Math.min(LASTSEL,i);x<=Math.max(LASTSEL,i);x++){const el=$('#row-'+x);if(el&&el.style.display!=='none'&&!SELS.has(x)){SELS.add(x);ch.push(x)}}}
+ else{SELS.has(i)?SELS.delete(i):SELS.add(i);ch.push(i)}
+ LASTSEL=i;ch.forEach(x=>renderRow(ROWS[x]));bulkLabel()}
+function selAll(){ROWS.forEach(r=>{const el=$('#row-'+r.i);if(el&&el.style.display!=='none')SELS.add(r.i)});renderAll()}
+function selClear(){SELS.clear();LASTSEL=-1;renderAll()}
+async function cardOp(i,op){const r=ROWS[i],im=r.images[cover(r)];if(!im||im.deleted)return;const el=$('#row-'+i);el&&el.classList.add('busy');
+ try{await applyOp(im,op)}catch(e){alert(e.message)}renderRow(r);stats()}
+function cardMain(i){const r=ROWS[i],k=cover(r),im=r.images[k];if(!im||k===0)return;r.images=[im,...r.images.filter(x=>x!==im)];renderRow(r)}
+function cardDel(i){if(confirm('Remove this image from the row? (you can restore it in the editor)'))cardOp(i,'delete')}
+
+// ---------- load Excel
+$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#msg').textContent='Reading…';
+ try{await loadFile(f)}catch(x){alert(x.message)}$('#msg').textContent='';e.target.value=''};
+async function loadFile(f){
+ const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string'}):XLSX.read(await f.arrayBuffer(),{type:'array'});
+ const aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}).filter(r=>r.some(c=>String(c).trim()!==''));
+ if(aoa.length<2)throw new Error('The sheet has no data rows.');
+ HEAD=aoa[0].map(String);AOA=aoa.slice(1);NC=Math.max(HEAD.length,...AOA.map(r=>r.length));FILE=f.name.replace(/\.[^.]+$/,'');
+ const links=v=>String(v??'').split(/[\s,|]+/).filter(u=>/^https?:\/\//i.test(u));
+ const imgCols=[];for(let c=0;c<NC;c++){const vals=AOA.map(r=>r[c]).filter(v=>String(v??'').trim());
+  if(vals.length&&vals.filter(v=>links(v).length).length/vals.length>=.5)imgCols.push(c)}
+ if(!imgCols.length)throw new Error('No image-link columns found (cells must start with http).');
+ const info=[...Array(NC).keys()].filter(c=>!imgCols.includes(c)).slice(0,3);
+ SELS.clear();LASTSEL=-1;ROWS=AOA.map((r,i)=>({i,info:Object.fromEntries(info.map(c=>[HEAD[c]||('Col '+(c+1)),String(r[c]??'')])),images:imgCols.flatMap(c=>links(r[c]).map(u=>newImg(u)))}));
+ renderAll()}
+
+// ---------- viewer
+const curImg=()=>ROWS[cur.i].images[cur.k];
+function openV(i,k){cur={i,k};$('#modal').classList.add('open');showV()}
+function closeV(){$('#modal').classList.remove('open');cur=null}
+function showV(){const ims=ROWS[cur.i].images,im=curImg();$('#big').src=imgSrc(im);$('#big').style.opacity=im.deleted?.3:1;
+ $('#vt').textContent=`Row ${cur.i+1} · image ${cur.k+1}/${ims.length}`+(cur.k===0?' · main':'')+(im.edited?' · edited':'')+(im.deleted?' · REMOVED':'');
+ $('#vlink').textContent=im.newUrl?'ImgBB: '+im.newUrl:'';$('#bdel').textContent=im.deleted?'Restore image':'Remove image';
+ $('#strip').innerHTML=ims.map((x,k)=>`<img referrerpolicy="no-referrer" class="${k===cur.k?'on':''} ${x.deleted?'del':''}" src="${esc(imgSrc(x))}" onclick="cur.k=${k};showV()">`).join('')}
+function nav(d){const n=ROWS[cur.i].images.length;cur.k=(cur.k+d+n)%n;showV()}
+async function op(o){if(busy)return;busy=true;$('#spin').hidden=false;
+ try{await applyOp(curImg(),o);showV();renderRow(ROWS[cur.i]);stats()}catch(e){alert(e.message)}
+ busy=false;$('#spin').hidden=true}
+function setMain(){if(cur.k===0)return;const r=ROWS[cur.i],im=curImg();r.images=[im,...r.images.filter(x=>x!==im)];cur.k=0;renderRow(r);showV()}
+function addImg(i){const u=prompt('Paste an image URL — or leave empty and press OK to choose a file:');if(u===null)return;
+ if(u.trim())return doAdd(i,u.trim());const f=$('#addfile');f.onchange=()=>{if(f.files[0])doAdd(i,null,f.files[0]);f.value=''};f.click()}
+function doAdd(i,url,file){const r=ROWS[i];r.images.push(file?newImg('',file):newImg(url));renderRow(r);stats();if(cur&&cur.i===i){cur.k=r.images.length-1;showV()}}
+document.onkeydown=e=>{if(!cur)return;if(e.key==='Escape')closeV();if(e.key==='ArrowLeft')nav(-1);if(e.key==='ArrowRight')nav(1)};
+
+// ---------- bulk jobs
+function prog(){const j=JOB||LAST;if(!j)return;$('#prog').hidden=false;$('#stop').hidden=!JOB;$('#bar').style.width=(j.total?100*j.done/j.total:100)+'%';
+ $('#ptxt').textContent=`${j.name}: ${j.done}/${j.total}`+(j.failed?` · ${j.failed} failed (${j.error})`:'')+(j.cancel?' · stopped':'')}
+async function runJob(name,items,fn,conc=1){
+ if(JOB)return alert('A job is already running.');
+ JOB={name,done:0,total:items.length,failed:0,error:'',cancel:false};$('#stop').textContent='Stop';prog();let n=0;
+ const worker=async()=>{while(n<items.length&&!JOB.cancel){const im=items[n++];
+  try{await fn(im)}catch(e){JOB.failed++;JOB.error=String(e.message||e).slice(0,140)}
+  JOB.done++;prog();const r=ROWS.find(r=>r.images.includes(im));if(r)renderRow(r);stats()}};
+ await Promise.all(Array.from({length:conc},worker));LAST=JOB;JOB=null;prog()}
+function stopJob(){if(JOB){JOB.cancel=true;$('#stop').textContent='Stopping… (finishing current images)'}}
+function bulk(){if(!ROWS.length)return alert('Open a file first.');
+ const rows=SELS.size?ROWS.filter(r=>SELS.has(r.i)):ROWS,scope=$('#scope').value,skip=$('#skip').checked,white=$('#white').checked;
+ const items=rows.flatMap(r=>scope==='main'?[r.images[cover(r)]]:r.images).filter(i=>i&&!i.deleted&&!(skip&&i.bgDone));
+ if(!items.length)return alert('Nothing to process — every image is already done or removed (untick "skip done" to redo).');
+ if(!confirm(`Remove background from ${items.length} image(s) in ${rows.length} row(s)?`+(white?' (+ white background)':'')+(CFG.rembgServer?'':'\nFirst run downloads the in-browser model.')))return;
+ runJob('Remove background',items,async im=>{let b=await transform('rembg',await getBlob(im));if(white)b=await transform('white',b);setBlob(im,b);im.bgDone=true},CFG.rembgServer?3:1)}
+async function upload(){const key=$('#key').value.trim();if(!key)return alert('Enter your ImgBB API key (get it at api.imgbb.com).');localStorage.imgbbKey=key;
+ const items=ROWS.flatMap(r=>r.images).filter(i=>i.edited&&!i.deleted&&!i.newUrl);if(!items.length)return alert('Nothing to upload — no edited images.');
+ runJob('Upload to ImgBB',items,async im=>{let last;for(let t=0;t<2;t++){
+  const fd=new FormData();fd.append('image',im.blob,'image.'+(im.blob.type==='image/jpeg'?'jpg':'png'));
+  try{const r=await fetch(IMGBB()+'?key='+encodeURIComponent(key),{method:'POST',body:fd});const j=await r.json().catch(()=>({}));
+   if(r.ok&&j.data&&j.data.url){im.newUrl=j.data.url;return}last=(j.error&&j.error.message)||('HTTP '+r.status)}catch(e){last=e.message}}
+  throw new Error(last)},3)}
+function dl(){if(!ROWS.length)return alert('Open a file first.');
+ const p=ROWS.flatMap(r=>r.images).filter(i=>i.edited&&!i.deleted&&!i.newUrl).length;
+ if(p&&!confirm(p+' edited image(s) are not uploaded to ImgBB yet and will show "(not uploaded)". Download anyway?'))return;
+ const out=ROWS.map(r=>r.images.filter(i=>!i.deleted).map(i=>i.edited?(i.newUrl||'(not uploaded)'):i.url));
+ const n=out.reduce((m,x)=>Math.max(m,x.length),0),pad=a=>{a=[...a];while(a.length<NC)a.push('');return a};
+ const head=pad(HEAD);for(let k=0;k<n;k++)head.push('New Image '+(k+1));
+ const rows=AOA.map((r,i)=>{const a=pad(r);for(let k=0;k<n;k++)a.push(out[i][k]??'');return a});
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([head,...rows]),'Sheet1');XLSX.writeFile(wb,FILE+'_edited.xlsx')}
+</script></body></html>
