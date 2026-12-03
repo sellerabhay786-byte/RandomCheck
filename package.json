@@ -1,0 +1,7 @@
+{
+  "name": "excel-image-editor",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "dev": "node dev.js" },
+  "engines": { "node": ">=20" }
+}
